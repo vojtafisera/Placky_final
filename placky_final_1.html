@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Šablona Plaček – A4</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@700;800&display=swap');
+:root{--ink:#111;--accent:#e63946;--bg:#f0ece5;--s2:#1a1a1a;--s3:#222;}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'DM Mono',monospace;background:var(--bg);color:#f0ece5;min-height:100vh;}
+
+#sidebar{position:fixed;top:0;left:0;bottom:0;width:272px;background:var(--ink);display:flex;flex-direction:column;z-index:100;overflow-y:auto;}
+#sidebar h1{font-family:'Syne',sans-serif;font-size:1rem;color:var(--accent);padding:16px 18px 13px;border-bottom:1px solid #2a2a2a;line-height:1.4;}
+.sec{padding:12px 18px;border-bottom:1px solid var(--s3);}
+.sec-t{font-family:'Syne',sans-serif;font-size:.62rem;letter-spacing:.13em;text-transform:uppercase;color:#555;margin-bottom:9px;}
+.ctl{display:flex;align-items:center;gap:6px;font-size:.67rem;color:#999;margin-bottom:7px;}
+.ctl:last-child{margin-bottom:0;}
+.ctl label{flex:1;line-height:1.3;}
+.ctl input[type=range]{width:68px;accent-color:var(--accent);cursor:pointer;flex-shrink:0;}
+.ctl .val{min-width:28px;text-align:right;color:#fff;font-weight:500;}
+.ctl input[type=number]{width:48px;background:#0d0d0d;border:1px solid #444;border-radius:4px;color:#fff;font-family:'DM Mono',monospace;font-size:.67rem;padding:3px 4px;text-align:center;}
+.ctl input[type=number]:focus{outline:none;border-color:var(--accent);}
+.ctl input[type=color]{width:28px;height:20px;border:none;border-radius:3px;cursor:pointer;padding:0;background:none;flex-shrink:0;}
+.ctl select{flex:1;background:#0d0d0d;border:1px solid #444;border-radius:4px;color:#fff;font-family:'DM Mono',monospace;font-size:.67rem;padding:3px 5px;cursor:pointer;}
+
+#qf{background:var(--s2);border-radius:8px;padding:11px;display:flex;flex-direction:column;gap:7px;}
+#dz{border:2px dashed #444;border-radius:7px;padding:12px 8px;text-align:center;cursor:pointer;transition:border-color .2s,background .2s;position:relative;font-size:.65rem;color:#888;line-height:1.5;}
+#dz:hover,#dz.over{border-color:var(--accent);background:rgba(230,57,70,.07);color:#ccc;}
+#dz input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;}
+#dz .thumb{width:46px;height:46px;border-radius:50%;object-fit:cover;display:block;margin:0 auto 6px;border:2px solid #555;}
+.crow{display:flex;align-items:center;gap:7px;font-size:.67rem;color:#999;}
+.crow label{flex:1;}
+.crow input[type=number]{width:54px;background:#0d0d0d;border:1px solid #444;border-radius:4px;color:#fff;font-family:'DM Mono',monospace;font-size:.67rem;padding:3px 5px;text-align:center;}
+.crow input[type=number]:focus{outline:none;border-color:var(--accent);}
+
+.btn{border:none;border-radius:6px;padding:7px 9px;font-family:'Syne',sans-serif;font-size:.73rem;cursor:pointer;letter-spacing:.04em;transition:opacity .15s;display:flex;align-items:center;justify-content:center;gap:5px;}
+.btn-accent{background:var(--accent);color:#fff;width:100%;}
+.btn-dim{background:#2a2a2a;color:#ccc;flex:1;}
+.btn-white{background:#fff;color:var(--ink);flex:1;}
+.btn:hover{opacity:.82;}.btn:disabled{opacity:.3;cursor:default;}
+.btn-row{display:flex;gap:6px;}
+
+.legend{display:flex;flex-direction:column;gap:5px;font-size:.64rem;color:#666;}
+.li{display:flex;align-items:center;gap:7px;}
+.ll{width:20px;height:0;border-top:2px dashed;flex-shrink:0;}
+.lb{border-color:rgba(255,255,255,.18);}
+.lc{border-color:#e63946;}
+.ls{border-color:#3a9fff;}
+
+#info{font-size:.67rem;color:#555;margin-top:3px;}
+#info strong{color:#fff;}
+#dim-info{font-size:.62rem;color:#555;margin-top:3px;}
+#dim-info strong{color:#aaa;}
+#export-status{font-size:.61rem;min-height:14px;text-align:center;margin-top:5px;}
+
+#main{margin-left:272px;display:flex;justify-content:center;padding:36px 28px;}
+#sheet{width:794px;min-height:1123px;background:#fff;box-shadow:0 8px 48px rgba(0,0,0,.2);position:relative;overflow:hidden;}
+#badge-grid{display:grid;width:100%;min-height:1123px;}
+
+.badge-slot{position:relative;}
+.badge-slot .img-layer{position:absolute;inset:0;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;z-index:1;}
+.badge-slot:not(.has-image) .img-layer{background:transparent;}
+.badge-slot.has-image .img-layer{background:#e0e0e0;}
+.badge-slot .img-layer canvas{position:absolute;inset:0;width:100%!important;height:100%!important;border-radius:50%;}
+.badge-slot .placeholder{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#bbb;font-size:.48rem;text-align:center;padding:4px;line-height:1.3;pointer-events:none;z-index:2;position:relative;}
+.badge-slot .placeholder svg{opacity:.22;}
+.badge-slot .bleed-ring{position:absolute;inset:0;border-radius:50%;border:1px dashed rgba(0,0,0,.11);pointer-events:none;z-index:4;}
+.badge-slot .cut-ring{position:absolute;border-radius:50%;border:1.5px dashed #e63946;pointer-events:none;z-index:5;}
+.badge-slot .safe-ring{position:absolute;border-radius:50%;border:1px dashed #3a9fff;pointer-events:none;z-index:6;display:none;}
+.badge-slot .file-input{position:absolute;inset:0;opacity:0;z-index:7;border-radius:50%;cursor:pointer;}
+.badge-slot.has-image .file-input{pointer-events:none;}
+.badge-slot.selected .cut-ring{border-color:#f5a623!important;border-width:2px!important;}
+.badge-slot:hover .img-layer{filter:brightness(.93);}
+
+@media print{
+  @page{size:A4 portrait;margin:0;}
+  #sidebar{display:none;}
+  #main{margin:0;padding:0;}
+  #sheet{width:210mm;min-height:297mm;box-shadow:none;}
+  .badge-slot .bleed-ring{border-color:transparent;}
+  .badge-slot .cut-ring{border-color:#cc0000;}
+  .badge-slot .safe-ring{display:none!important;}
+  .badge-slot .file-input{display:none;}
+  .badge-slot.selected .cut-ring{border-color:#cc0000!important;border-width:1.5px!important;}
+}
+</style>
+</head>
+<body>
+<div id="sidebar">
+  <h1>🔴 Šablona Plaček / A4</h1>
+
+  <div class="sec">
+    <div class="sec-t">Rychlé plnění</div>
+    <div id="qf">
+      <div id="dz">
+        <div id="dz-inner">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin:0 auto 5px;display:block;opacity:.35"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          Klikni nebo přetáhni obrázek
+        </div>
+        <input type="file" id="bulk-file" accept="image/*">
+      </div>
+      <div class="crow"><label>Počet plaček</label><input type="number" id="bulk-count" value="1" min="1" max="999"></div>
+      <button class="btn btn-accent" id="fill-btn" disabled>Vyplnit sloty →</button>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-t">Rozměry placky</div>
+    <div class="ctl">
+      <label>Průměr placky</label>
+      <input type="range" id="badgeMM" min="20" max="75" value="37" step="1">
+      <input type="number" id="badgeMMn" value="37" min="20" max="75" style="width:38px">
+      <span style="font-size:.63rem;color:#555">mm</span>
+    </div>
+    <div class="ctl">
+      <label>Spad</label>
+      <input type="range" id="bleedMM" min="0" max="15" value="6" step="0.5">
+      <input type="number" id="bleedMMn" value="6" min="0" max="15" step="0.5" style="width:38px">
+      <span style="font-size:.63rem;color:#555">mm</span>
+    </div>
+    <div id="dim-info">Tiskový kruh: <strong id="totalMMlabel">49 mm</strong></div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-t">Rozvržení</div>
+    <div class="ctl">
+      <label>Min. okraj</label>
+      <input type="range" id="margin" min="0" max="20" value="5" step="1">
+      <span class="val" id="marginVal">5</span><span style="font-size:.63rem;color:#555"> mm</span>
+    </div>
+    <div class="ctl">
+      <label>Mezera</label>
+      <input type="range" id="gap" min="0" max="15" value="2" step="1">
+      <span class="val" id="gapVal">2</span><span style="font-size:.63rem;color:#555"> mm</span>
+    </div>
+    <div id="info"></div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-t">Úprava obrázku (vše)</div>
+    <div class="ctl">
+      <label>Zoom</label>
+      <input type="range" id="gZoom" min="10" max="400" value="100" step="5">
+      <span class="val" id="gZoomVal">100</span><span style="font-size:.63rem;color:#555"> %</span>
+    </div>
+    <div class="ctl">
+      <label>Okraj uvnitř</label>
+      <input type="range" id="gPad" min="0" max="40" value="0" step="1">
+      <span class="val" id="gPadVal">0</span><span style="font-size:.63rem;color:#555"> %</span>
+    </div>
+    <div class="ctl">
+      <label>Barva okraje</label>
+      <input type="color" id="gPadColor" value="#ffffff">
+    </div>
+    <div class="ctl">
+      <label>Bezpečná zóna</label>
+      <input type="range" id="gSafe" min="0" max="30" value="0" step="1">
+      <span class="val" id="gSafeVal">0</span><span style="font-size:.63rem;color:#555"> %</span>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-t">Vybraná placka <span id="sel-label" style="color:var(--accent);font-size:.6rem">(klikni na placku)</span></div>
+    <div class="ctl">
+      <label>Offset X</label>
+      <input type="range" id="sOx" min="-200" max="200" value="0" step="1">
+      <input type="number" id="sOxN" value="0" min="-500" max="500">
+    </div>
+    <div class="ctl">
+      <label>Offset Y</label>
+      <input type="range" id="sOy" min="-200" max="200" value="0" step="1">
+      <input type="number" id="sOyN" value="0" min="-500" max="500">
+    </div>
+    <div class="ctl">
+      <label>Zoom slot</label>
+      <input type="range" id="sZoom" min="10" max="400" value="100" step="5">
+      <span class="val" id="sZoomVal">100</span><span style="font-size:.63rem;color:#555"> %</span>
+    </div>
+    <div class="btn-row" style="margin-top:7px;">
+      <button class="btn btn-dim" id="btn-center">⊕ Vystředit</button>
+      <button class="btn btn-dim" id="btn-copy-all">↓ Na všechny</button>
+    </div>
+    <p style="font-size:.6rem;color:#444;margin-top:5px;line-height:1.5;">Táhni myší · kolečko = zoom</p>
+  </div>
+
+  <div class="sec">
+    <div class="sec-t">Legenda</div>
+    <div class="legend">
+      <div class="li"><div class="ll lb"></div> tiskový kruh (spad)</div>
+      <div class="li"><div class="ll lc"></div> střih – viditelná část</div>
+      <div class="li"><div class="ll ls"></div> bezpečná zóna</div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-t">Export pro tisk</div>
+    <div class="ctl">
+      <label>Kvalita</label>
+      <select id="exportDPI">
+        <option value="150">150 DPI – náhled</option>
+        <option value="300">300 DPI – standard</option>
+        <option value="600" selected>600 DPI – doporučeno</option>
+        <option value="1200">1200 DPI – vysoká</option>
+        <option value="2400">2400 DPI – velmi vysoká</option>
+        <option value="4800">4800 DPI – maximum</option>
+      </select>
+    </div>
+    <div class="btn-row" style="margin-top:5px;">
+      <button class="btn btn-accent" id="btn-pdf" style="flex:1;">⬇ PDF</button>
+      <button class="btn btn-dim" id="btn-png" style="flex:1;">⬇ PNG</button>
+    </div>
+    <div id="export-status"></div>
+  </div>
+</div>
+
+<div id="main"><div id="sheet"><div id="badge-grid"></div></div></div>
+
+<script>
+const SHEET_W_MM=210,SHEET_H_MM=297,PREVIEW_PX=794,MM_TO_IN=1/25.4,SCALE=PREVIEW_PX/SHEET_W_MM;
+const S={};
+let CFG={badgeMM:37,bleedMM:6,margin:5,gap:2,zoom:1,pad:0,padColor:'#ffffff',safe:0};
+let selectedIdx=-1,bulkBmp=null;
+
+const grid=document.getElementById('badge-grid'),infoEl=document.getElementById('info');
+const badgeMMsl=document.getElementById('badgeMM'),badgeMMn=document.getElementById('badgeMMn');
+const bleedMMsl=document.getElementById('bleedMM'),bleedMMn=document.getElementById('bleedMMn');
+const marginSl=document.getElementById('margin'),marginVal=document.getElementById('marginVal');
+const gapSl=document.getElementById('gap'),gapVal=document.getElementById('gapVal');
+const gZoomSl=document.getElementById('gZoom'),gZoomVal=document.getElementById('gZoomVal');
+const gPadSl=document.getElementById('gPad'),gPadVal=document.getElementById('gPadVal');
+const gPadColor=document.getElementById('gPadColor');
+const gSafeSl=document.getElementById('gSafe'),gSafeVal=document.getElementById('gSafeVal');
+const sOxSl=document.getElementById('sOx'),sOxN=document.getElementById('sOxN');
+const sOySl=document.getElementById('sOy'),sOyN=document.getElementById('sOyN');
+const sZoomSl=document.getElementById('sZoom'),sZoomVal=document.getElementById('sZoomVal');
+const selLabel=document.getElementById('sel-label');
+const btnCenter=document.getElementById('btn-center'),btnCopyAll=document.getElementById('btn-copy-all');
+const bulkFileInput=document.getElementById('bulk-file'),dz=document.getElementById('dz');
+const fillBtn=document.getElementById('fill-btn'),bulkCountEl=document.getElementById('bulk-count');
+const exportDPIsel=document.getElementById('exportDPI');
+const btnPDF=document.getElementById('btn-pdf'),btnPNG=document.getElementById('btn-png');
+const exportStatus=document.getElementById('export-status');
+
+function syncPair(sl,num,key,rebuild){
+  const upd=v=>{CFG[key]=+v;sl.value=v;num.value=v;updateDimInfo();rebuild?build():redrawAll();};
+  sl.addEventListener('input',()=>upd(sl.value));
+  num.addEventListener('input',()=>upd(num.value));
+}
+syncPair(badgeMMsl,badgeMMn,'badgeMM',true);
+syncPair(bleedMMsl,bleedMMn,'bleedMM',true);
+
+function updateDimInfo(){document.getElementById('totalMMlabel').textContent=(CFG.badgeMM+2*CFG.bleedMM).toFixed(1)+' mm';}
+updateDimInfo();
+
+marginSl.addEventListener('input',()=>{CFG.margin=+marginSl.value;marginVal.textContent=CFG.margin;build();});
+gapSl.addEventListener('input',()=>{CFG.gap=+gapSl.value;gapVal.textContent=CFG.gap;build();});
+gZoomSl.addEventListener('input',()=>{CFG.zoom=+gZoomSl.value/100;gZoomVal.textContent=gZoomSl.value;for(const i in S){S[i].zoom=CFG.zoom;S[i].ox=0;S[i].oy=0;drawSlot(+i);}if(selectedIdx>=0)updateSelUI();});
+gPadSl.addEventListener('input',()=>{CFG.pad=+gPadSl.value;gPadVal.textContent=CFG.pad;redrawAll();});
+gPadColor.addEventListener('input',()=>{CFG.padColor=gPadColor.value;redrawAll();});
+gSafeSl.addEventListener('input',()=>{CFG.safe=+gSafeSl.value;gSafeVal.textContent=CFG.safe;updateSafeRings();});
+
+function updateSelUI(){
+  if(selectedIdx<0||!S[selectedIdx])return;
+  const s=S[selectedIdx];
+  sOxSl.value=Math.round(s.ox);sOxN.value=Math.round(s.ox);
+  sOySl.value=Math.round(s.oy);sOyN.value=Math.round(s.oy);
+  const z=Math.round(s.zoom*100);sZoomSl.value=z;sZoomVal.textContent=z;
+  selLabel.textContent=`(slot #${selectedIdx+1})`;
+}
+function setSelOffset(ox,oy){if(selectedIdx<0||!S[selectedIdx])return;S[selectedIdx].ox=ox;S[selectedIdx].oy=oy;drawSlot(selectedIdx);updateSelUI();}
+function setSelZoom(z){if(selectedIdx<0||!S[selectedIdx])return;S[selectedIdx].zoom=z;drawSlot(selectedIdx);updateSelUI();}
+sOxSl.addEventListener('input',()=>{sOxN.value=sOxSl.value;setSelOffset(+sOxSl.value,S[selectedIdx]?.oy||0);});
+sOxN.addEventListener('input',()=>{sOxSl.value=sOxN.value;setSelOffset(+sOxN.value,S[selectedIdx]?.oy||0);});
+sOySl.addEventListener('input',()=>{sOyN.value=sOySl.value;setSelOffset(S[selectedIdx]?.ox||0,+sOySl.value);});
+sOyN.addEventListener('input',()=>{sOySl.value=sOyN.value;setSelOffset(S[selectedIdx]?.ox||0,+sOyN.value);});
+sZoomSl.addEventListener('input',()=>{sZoomVal.textContent=sZoomSl.value;setSelZoom(+sZoomSl.value/100);});
+btnCenter.addEventListener('click',()=>{if(selectedIdx<0)return;setSelOffset(0,0);});
+btnCopyAll.addEventListener('click',()=>{
+  if(selectedIdx<0||!S[selectedIdx])return;
+  const{ox,oy,zoom}=S[selectedIdx];
+  for(const i in S){S[i].ox=ox;S[i].oy=oy;S[i].zoom=zoom;drawSlot(+i);}
+});
+
+dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('over');});
+dz.addEventListener('dragleave',()=>dz.classList.remove('over'));
+dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('over');const f=e.dataTransfer.files[0];if(f?.type.startsWith('image/'))loadBulk(f);});
+bulkFileInput.addEventListener('change',e=>{if(e.target.files[0])loadBulk(e.target.files[0]);});
+
+function loadBulk(file){
+  createImageBitmap(file).then(bmp=>{
+    bulkBmp=bmp;fillBtn.disabled=false;
+    const url=URL.createObjectURL(file);
+    document.getElementById('dz-inner').innerHTML=`<img class="thumb" src="${url}"><span style="font-size:.6rem;color:#777">Klikni pro změnu</span>`;
+  });
+}
+
+fillBtn.addEventListener('click',()=>{
+  if(!bulkBmp)return;
+  const n=Math.max(1,Math.min(+bulkCountEl.value||1,grid.children.length));
+  for(let i=0;i<n;i++){
+    S[i]={bmp:bulkBmp,zoom:CFG.zoom,ox:0,oy:0};
+    const sl=grid.children[i];if(!sl)continue;
+    const ph=sl.querySelector('.placeholder');if(ph)ph.style.display='none';
+    sl.classList.add('has-image');
+    const cv=sl.querySelector('canvas'),ns=getCanvasSize(i);
+    if(cv.width!==ns){cv.width=cv.height=ns;}
+    drawSlot(i);
+  }
+});
+
+function getCanvasSize(idx){
+  const totalMM=CFG.badgeMM+2*CFG.bleedMM;
+  const fallback=Math.round(600*MM_TO_IN*totalMM);
+  if(!S[idx]||!S[idx].bmp)return fallback;
+  return Math.max(S[idx].bmp.width,S[idx].bmp.height,fallback);
+}
+
+function drawSlot(idx){
+  const slot=grid.children[idx];if(!slot)return;
+  const canvas=slot.querySelector('canvas');if(!canvas)return;
+  const s=S[idx];if(!s?.bmp)return;
+  const ns=getCanvasSize(idx);
+  if(canvas.width!==ns||canvas.height!==ns){canvas.width=canvas.height=ns;}
+  const size=ns,ctx=canvas.getContext('2d');
+  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+  ctx.clearRect(0,0,size,size);
+  const totalMM=CFG.badgeMM+2*CFG.bleedMM;
+  const badgeR=size/2*(CFG.badgeMM/totalMM);
+  const imgR=badgeR*(1-CFG.pad/100);
+  const coverScale=Math.max((imgR*2)/s.bmp.width,(imgR*2)/s.bmp.height);
+  const fitScale=coverScale*s.zoom;
+  const iw=s.bmp.width*fitScale,ih=s.bmp.height*fitScale;
+  const previewSlotPx=totalMM*SCALE,ratio=size/previewSlotPx;
+  const ox=s.ox*ratio,oy=s.oy*ratio;
+  ctx.save();ctx.beginPath();ctx.arc(size/2,size/2,size/2,0,Math.PI*2);ctx.clip();
+  ctx.fillStyle=CFG.padColor;ctx.fillRect(0,0,size,size);ctx.restore();
+  ctx.save();ctx.beginPath();ctx.arc(size/2,size/2,Math.max(1,imgR),0,Math.PI*2);ctx.clip();
+  ctx.drawImage(s.bmp,size/2-iw/2+ox,size/2-ih/2+oy,iw,ih);ctx.restore();
+}
+
+function redrawAll(){for(const i in S)drawSlot(+i);}
+
+function updateSafeRings(){
+  const totalMM=CFG.badgeMM+2*CFG.bleedMM;
+  Array.from(grid.children).forEach(slot=>{
+    const ring=slot.querySelector('.safe-ring');if(!ring)return;
+    const dPx=parseFloat(slot.style.width);
+    const cutD=dPx*(CFG.badgeMM/totalMM);
+    const safeD=cutD*(1-CFG.safe/100);
+    const inset=(dPx-safeD)/2;
+    ring.style.top=ring.style.left=inset+'px';
+    ring.style.width=ring.style.height=safeD+'px';
+    ring.style.display=CFG.safe>0?'block':'none';
+  });
+}
+
+function build(){
+  const totalMM=CFG.badgeMM+2*CFG.bleedMM,m=CFG.margin,g=CFG.gap;
+  const cols=Math.max(1,Math.floor((SHEET_W_MM-2*m+g)/(totalMM+g)));
+  const rows=Math.max(1,Math.floor((SHEET_H_MM-2*m+g)/(totalMM+g)));
+  const total=cols*rows;
+  infoEl.innerHTML=`<strong>${cols}×${rows} = ${total}</strong> plaček`;
+  bulkCountEl.max=total;
+  const gPx=g*SCALE,dPx=totalMM*SCALE;
+  const gridW=cols*dPx+(cols-1)*gPx,gridH=rows*dPx+(rows-1)*gPx;
+  const hm=(PREVIEW_PX-gridW)/2,vm=(1123-gridH)/2;
+  grid.style.gridTemplateColumns=`repeat(${cols},${dPx}px)`;
+  grid.style.gap=`${gPx}px`;grid.style.padding=`${vm}px ${hm}px`;
+  while(grid.children.length>total)grid.removeChild(grid.lastChild);
+  while(grid.children.length<total)grid.appendChild(makeSlot(grid.children.length));
+  const badgePx=CFG.badgeMM*SCALE,bleedPx=CFG.bleedMM*SCALE;
+  Array.from(grid.children).forEach((slot,i)=>{
+    slot.style.width=slot.style.height=`${dPx}px`;
+    const cr=slot.querySelector('.cut-ring');
+    cr.style.top=cr.style.left=`${bleedPx}px`;cr.style.width=cr.style.height=`${badgePx}px`;
+    const canvas=slot.querySelector('canvas');
+    const csz=getCanvasSize(i);
+    if(canvas.width!==csz||canvas.height!==csz){canvas.width=canvas.height=csz;}
+    canvas.style.width=canvas.style.height=`${dPx}px`;
+    if(S[i])drawSlot(i);
+  });
+  updateSafeRings();
+}
+
+function makeSlot(idx){
+  const slot=document.createElement('div');slot.className='badge-slot';
+  const layer=document.createElement('div');layer.className='img-layer';
+  const canvas=document.createElement('canvas');layer.appendChild(canvas);
+  const ph=document.createElement('div');ph.className='placeholder';
+  ph.innerHTML=`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>Klikni`;
+  layer.appendChild(ph);slot.appendChild(layer);
+  ['bleed-ring','cut-ring','safe-ring'].forEach(cls=>{const d=document.createElement('div');d.className=cls;slot.appendChild(d);});
+  const fi=document.createElement('input');fi.type='file';fi.accept='image/*';fi.className='file-input';
+  fi.addEventListener('change',e=>{
+    const f=e.target.files[0];if(!f)return;
+    createImageBitmap(f).then(bmp=>{
+      S[idx]={bmp,zoom:CFG.zoom,ox:0,oy:0};
+      ph.style.display='none';slot.classList.add('has-image');
+      const cv=slot.querySelector('canvas'),ns=getCanvasSize(idx);
+      if(cv.width!==ns){cv.width=cv.height=ns;}
+      drawSlot(idx);if(selectedIdx===idx)updateSelUI();
+    });
+  });
+  slot.appendChild(fi);
+
+  let drag=false,sx,sy,sox,soy,moved=false;
+  slot.addEventListener('mousedown',e=>{
+    if(!S[idx]||e.button!==0)return;
+    drag=true;moved=false;sx=e.clientX;sy=e.clientY;
+    sox=S[idx].ox;soy=S[idx].oy;slot.style.cursor='grabbing';e.preventDefault();
+  });
+  window.addEventListener('mousemove',e=>{
+    if(!drag)return;
+    const dx=e.clientX-sx,dy=e.clientY-sy;
+    if(Math.abs(dx)>2||Math.abs(dy)>2)moved=true;
+    S[idx].ox=sox+dx;S[idx].oy=soy+dy;drawSlot(idx);
+    if(selectedIdx===idx)updateSelUI();
+  });
+  window.addEventListener('mouseup',()=>{if(drag){slot.style.cursor='';drag=false;}});
+  slot.addEventListener('click',e=>{
+    if(moved){moved=false;return;}
+    document.querySelectorAll('.badge-slot.selected').forEach(s=>s.classList.remove('selected'));
+    slot.classList.add('selected');selectedIdx=idx;
+    if(!S[idx]){fi.click();return;}
+    updateSelUI();
+  });
+  slot.addEventListener('wheel',e=>{
+    if(!S[idx])return;e.preventDefault();
+    S[idx].zoom=Math.min(10,Math.max(0.05,S[idx].zoom-e.deltaY*0.003));
+    drawSlot(idx);if(selectedIdx===idx)updateSelUI();
+  },{passive:false});
+  return slot;
+}
+
+// ── PDF builder (no external library) ──────────────────────────
+function buildPDF(jpegBytes,wMM,hMM,dpi){
+  const W=Math.round(wMM/25.4*72),H=Math.round(hMM/25.4*72);
+  const imgW=Math.round(wMM/25.4*dpi),imgH=Math.round(hMM/25.4*dpi);
+  const enc=s=>s.split('').map(c=>c.charCodeAt(0));
+  const parts=[];const off=[];
+  const push=c=>parts.push(typeof c==='string'?enc(c):Array.from(c));
+  push('%PDF-1.4\n');
+  off[1]=parts.flat().length;push('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+  off[2]=parts.flat().length;push('2 0 obj\n<< /Type /Pages /Kids [4 0 R] /Count 1 >>\nendobj\n');
+  off[3]=parts.flat().length;
+  push(`3 0 obj\n<< /Type /XObject /Subtype /Image /Width ${imgW} /Height ${imgH} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpegBytes.length} >>\nstream\n`);
+  parts.push(Array.from(jpegBytes));push('\nendstream\nendobj\n');
+  const stream=`q ${W} 0 0 ${H} 0 0 cm /Im1 Do Q`;
+  off[4]=parts.flat().length;
+  push(`4 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im1 3 0 R >> >> /Contents 5 0 R >>\nendobj\n`);
+  off[5]=parts.flat().length;
+  push(`5 0 obj\n<< /Length ${stream.length} >>\nstream\n${stream}\nendstream\nendobj\n`);
+  const flat=parts.flat(),xref=flat.length;
+  let x=`xref\n0 6\n0000000000 65535 f \n`;
+  for(let i=1;i<=5;i++)x+=String(off[i]).padStart(10,'0')+' 00000 n \n';
+  push(x);push(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+  return new Uint8Array(parts.flat());
+}
+
+// ── Export canvas ──────────────────────────────────────────────
+async function renderSheetCanvas(dpi){
+  const MAX_PX=14000;
+  const scale=Math.min(dpi*MM_TO_IN,MAX_PX/Math.max(SHEET_W_MM,SHEET_H_MM));
+  const sheetW=Math.round(SHEET_W_MM*scale),sheetH=Math.round(SHEET_H_MM*scale);
+  const totalMM=CFG.badgeMM+2*CFG.bleedMM;
+  const dPx=totalMM*scale,gPx=CFG.gap*scale;
+  const cols=Math.max(1,Math.floor((SHEET_W_MM-2*CFG.margin+CFG.gap)/(totalMM+CFG.gap)));
+  const rows=Math.max(1,Math.floor((SHEET_H_MM-2*CFG.margin+CFG.gap)/(totalMM+CFG.gap)));
+  const gridW=cols*dPx+(cols-1)*gPx,gridH=rows*dPx+(rows-1)*gPx;
+  const offX=(sheetW-gridW)/2,offY=(sheetH-gridH)/2;
+  const sheet=document.createElement('canvas');
+  sheet.width=sheetW;sheet.height=sheetH;
+  const ctx=sheet.getContext('2d');
+  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+  ctx.fillStyle='#ffffff';ctx.fillRect(0,0,sheetW,sheetH);
+  const rad=dPx/2,badgeR=(CFG.badgeMM/2)*scale;
+  const previewSlotPx=totalMM*SCALE,exportRatio=dPx/previewSlotPx;
+  for(let r=0;r<rows;r++){
+    for(let c=0;c<cols;c++){
+      const idx=r*cols+c,s=S[idx];
+      if(!s||!s.bmp)continue;
+      const cx=offX+c*(dPx+gPx)+rad,cy=offY+r*(dPx+gPx)+rad;
+      ctx.save();ctx.beginPath();ctx.arc(cx,cy,rad,0,Math.PI*2);ctx.clip();
+      ctx.fillStyle=CFG.padColor;ctx.fillRect(cx-rad,cy-rad,dPx,dPx);ctx.restore();
+      const imgR=badgeR*(1-CFG.pad/100);
+      const coverScale=Math.max((imgR*2)/s.bmp.width,(imgR*2)/s.bmp.height);
+      const fitScale=coverScale*s.zoom;
+      const iw=s.bmp.width*fitScale,ih=s.bmp.height*fitScale;
+      const ox=s.ox*exportRatio,oy=s.oy*exportRatio;
+      ctx.save();ctx.beginPath();ctx.arc(cx,cy,Math.max(1,imgR),0,Math.PI*2);ctx.clip();
+      ctx.drawImage(s.bmp,cx-iw/2+ox,cy-ih/2+oy,iw,ih);ctx.restore();
+      ctx.save();ctx.beginPath();ctx.arc(cx,cy,badgeR,0,Math.PI*2);
+      ctx.strokeStyle='#cc0000';ctx.lineWidth=Math.max(0.5,scale*0.15);
+      ctx.setLineDash([scale*1.2,scale*1.2]);ctx.stroke();ctx.setLineDash([]);ctx.restore();
+    }
+  }
+  return sheet;
+}
+
+function setStatus(msg,color='#888'){exportStatus.style.color=color;exportStatus.textContent=msg;}
+
+btnPDF.addEventListener('click',async()=>{
+  const dpi=+exportDPIsel.value;
+  setStatus('Generuji PDF…','#888');btnPDF.disabled=true;
+  try{
+    await new Promise(r=>setTimeout(r,30));
+    const canvas=await renderSheetCanvas(dpi);
+    const jpegBlob=await new Promise((res,rej)=>canvas.toBlob(b=>b?res(b):rej(new Error('prázdný canvas')),'image/jpeg',0.97));
+    const buf=await jpegBlob.arrayBuffer();
+    const pdfBytes=buildPDF(new Uint8Array(buf),210,297,dpi);
+    const blob=new Blob([pdfBytes],{type:'application/pdf'});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');a.href=url;a.download=`placky_${dpi}dpi.pdf`;
+    document.body.appendChild(a);a.click();
+    setTimeout(()=>{URL.revokeObjectURL(url);document.body.removeChild(a);},1000);
+    setStatus(`✓ PDF staženo (${dpi} DPI)`,'#4caf50');
+  }catch(e){setStatus('Chyba: '+e.message,'#e63946');console.error(e);}
+  btnPDF.disabled=false;
+});
+
+btnPNG.addEventListener('click',async()=>{
+  const dpi=+exportDPIsel.value;
+  setStatus('Generuji PNG…','#888');btnPNG.disabled=true;
+  try{
+    await new Promise(r=>setTimeout(r,30));
+    const canvas=await renderSheetCanvas(dpi);
+    await new Promise((res,rej)=>{
+      canvas.toBlob(blob=>{
+        if(!blob){rej(new Error('prázdný canvas'));return;}
+        const url=URL.createObjectURL(blob);
+        const a=document.createElement('a');a.download=`placky_${dpi}dpi.png`;a.href=url;
+        document.body.appendChild(a);a.click();
+        setTimeout(()=>{URL.revokeObjectURL(url);document.body.removeChild(a);},1000);
+        res();
+      },'image/png');
+    });
+    setStatus(`✓ PNG staženo (${dpi} DPI)`,'#4caf50');
+  }catch(e){setStatus('Chyba: '+e.message,'#e63946');}
+  btnPNG.disabled=false;
+});
+
+build();
+</script>
+</body>
+</html>
